@@ -1,0 +1,73 @@
+services:
+  # ============================================================================
+  # Database Service: MongoDB with Root Authentication, Named Volume & Health Check
+  # ============================================================================
+  db:
+    image: mongo:7.0
+    container_name: secure_notes_mongo_db
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-notes_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS:-SecureMongoPassword987!}
+      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-secure_notes_db}
+    volumes:
+      # Named Volume for Database Persistence across container restarts
+      - notes-db-data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - secure-notes-network
+    healthcheck:
+      # Verifies MongoDB responds to ping command
+      test: ["CMD-SHELL", "mongosh --eval 'db.runCommand(\"ping\").ok' --quiet || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ============================================================================
+  # Application Service: Express API with AES-256-GCM Encryption & Dependency Readiness
+  # ============================================================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: secure_notes_api_app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-4000}
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-notes_admin}:${MONGO_ROOT_PASS:-SecureMongoPassword987!}@db:27017/${MONGO_DB_NAME:-secure_notes_db}?authSource=admin
+      ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
+    ports:
+      - "4000:4000"
+    networks:
+      - secure-notes-network
+    # Dependency Readiness: App will NOT start until DB is confirmed healthy!
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # Verifies Express HTTP server and DB connectivity
+      test: ["CMD-SHELL", "curl -f http://localhost:4000/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 4
+      start_period: 10s
+
+# ==============================================================================
+# Named Volumes Configuration (Guarantees Data Persistence)
+# ==============================================================================
+volumes:
+  notes-db-data:
+    name: secure_notes_db_volume
+
+# ==============================================================================
+# Bridge Network Configuration (Isolated Container Intercommunication)
+# ==============================================================================
+networks:
+  secure-notes-network:
+    name: secure_notes_isolated_network
+    driver: bridge
