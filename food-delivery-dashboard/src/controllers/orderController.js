@@ -269,6 +269,7 @@ async function updateOrderEta(req, res, next) {
 }
 
 module.exports = {
+  ALLOWED_TRANSITIONS,
   getOrder,
   updateOrderStatus,
   updateOrderEta,

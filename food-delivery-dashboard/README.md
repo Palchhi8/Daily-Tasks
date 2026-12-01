@@ -158,3 +158,43 @@ Running `npm test` automatically exercises the following 10 test scenarios:
 | **10**| Undefined Route Catch-All | `404 Not Found` | Centralized 404 middleware with standardized error envelope |
 
 - **Screenshot File:** [food_delivery_test_screenshot.png](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/food_delivery_test_screenshot.png)
+
+---
+
+## 7. Day-7 — GitHub Actions CI Pipeline
+
+**Workflow File:** [`.github/workflows/food-delivery-ci.yml`](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/.github/workflows/food-delivery-ci.yml)
+
+### 7.1 Pipeline Triggers & Stages
+- **Triggers:** Executes automatically on every `push` or `pull_request` targeting `main` or any `Day-*` branch.
+- **Pipeline Steps:**
+  1. `actions/checkout@v4` — Checks out the commit under review.
+  2. `actions/setup-node@v4` — Sets up Node.js 20 with npm cache keyed on `food-delivery-dashboard/package-lock.json`.
+  3. `npm ci` — Reproducibly installs exact lockfile dependencies inside `food-delivery-dashboard`.
+  4. `npm run lint` — Runs ESLint (`eslint src test`) via [`eslint.config.js`](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/eslint.config.js) to enforce code quality (`eqeqeq`, `prefer-const`, `no-var`, `no-unused-vars`).
+  5. `npm test` (Unit & In-Memory Integration) — Runs [`test/order.test.js`](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/test/order.test.js) via `node --test` (11 assertions across Zod validators, order FSM, and Express routes).
+  6. `npm test` (MongoDB Service Container) — Spins up an ephemeral `mongo:7.0` Docker service container (`CI_MONGODB_URI=mongodb://127.0.0.1:27017/food_delivery_ci_db`) to verify live Mongoose queries without exposing MongoDB Atlas credentials.
+
+### 7.2 Failing-Test Scenario & How CI Blocks Bad Changes
+To prove how CI prevents broken **order status** or **delivery ETA** logic from reaching production, run `npm run ci:fail-demo` ([`test/simulate_ci_failure.js`](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/test/simulate_ci_failure.js)):
+
+1. **Simulated Bad Commit:** Removes `.min(0)` from `estimatedMinutesRemaining` in [`src/validators/orderValidators.js`](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/src/validators/orderValidators.js), allowing negative delivery ETAs (e.g., `-15` minutes) to pass API validation.
+2. **CI Detection:**
+   - `npm run lint` passes (syntax is valid).
+   - `npm test` executes `test/order.test.js` and **fails 2 tests** (Exit Code `1`):
+     - `✖ rejects negative delivery ETA and out-of-range traffic delays` (`AssertionError: true !== false`)
+     - `✖ blocks negative delivery ETA payloads with 400 validation error` (`AssertionError: 200 !== 400`)
+3. **Merge Protection:** Because GitHub Actions exits with status code `1` on any failing step, the PR check turns red (**`✖`**). With branch protection requiring `Lint & Test Order Status / ETA API` to pass, GitHub physically blocks merging the bad PR into `main`.
+
+### 7.3 CI Pipeline Trade-Off Note
+
+> [!NOTE]
+> ### Trade-Off: Ephemeral CI MongoDB Service Container + In-Memory Tests vs. Shared MongoDB Atlas
+> - **Option A (Shared MongoDB Atlas in CI):** Pointing GitHub Actions at our live Atlas cluster would risk race conditions across concurrent PR runs, require storing DB secrets in repository settings, and fail on forks without secrets.
+> - **Chosen Approach (Dual Mode: Fast In-Memory Stub + Ephemeral `mongo:7.0` Service Container):**
+>   - Developers get sub-2-second local feedback (`npm test`) using an isolated in-memory Order stub.
+>   - GitHub Actions spins up a clean `mongo:7.0` container per workflow run (`CI_MONGODB_URI`) so real Mongoose persistence, timeline appends, and `409 Conflict` FSM updates are verified end-to-end.
+> - **Trade-Off:** Spinning up the `mongo:7.0` service container adds ~8–12 seconds to CI runner boot time, but guarantees 100% deterministic, zero-secret, zero-cross-PR-contamination verification.
+
+### 7.4 CI Verification Screenshot
+![CI Pipeline Verification](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/ci_pipeline_verification_screenshot.png)

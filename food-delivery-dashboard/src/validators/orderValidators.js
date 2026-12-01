@@ -14,7 +14,7 @@ const validStatuses = ['CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'
 
 // Schema for Order Status Update: PATCH /api/orders/:orderId/status
 const orderStatusUpdateSchema = z.object({
-  status: z.enum(['CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'], {
+  status: z.enum(validStatuses, {
     errorMap: () => ({
       message: "status must be one of: 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'"
     })
@@ -64,6 +64,7 @@ const orderEtaUpdateSchema = z.object({
 });
 
 module.exports = {
+  validStatuses,
   orderParamsSchema,
   orderStatusUpdateSchema,
   orderEtaUpdateSchema
