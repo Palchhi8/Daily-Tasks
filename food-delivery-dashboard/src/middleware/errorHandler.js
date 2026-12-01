@@ -6,7 +6,7 @@ function errorHandler(err, req, res, next) {
   const requestId = req.id || 'N/A';
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal Server Error';
-  let details = err.details || null;
+  const details = err.details || null;
 
   // Handle Express body-parser malformed JSON syntax errors
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
