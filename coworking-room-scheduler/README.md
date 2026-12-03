@@ -361,3 +361,15 @@ npm test
 npm start
 ```
 Server starts on `http://localhost:3000` connected to MongoDB Atlas.
+
+---
+
+## 🌐 Day-9 — Networking & HTTP Debugging
+
+To inspect the full browser-to-server request path (DNS lookup, TCP 3-way handshake, TLS 1.3 negotiation, CORS preflight failure reproduction/fix, and HTTP `201`/`401`/`403`/`409` overlap responses), run:
+
+```bash
+npm run debug:network
+```
+
+See the full architecture diagram, protocol diagnostics, and CORS failure post-mortem in [NETWORK_DEBUGGING.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/coworking-room-scheduler/NETWORK_DEBUGGING.md).
