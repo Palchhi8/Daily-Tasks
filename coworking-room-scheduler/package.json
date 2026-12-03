@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/demonstrate_auth.js"
+    "test": "node test/demonstrate_auth.js",
+    "debug:network": "node test/debug_network_http.js"
   },
   "keywords": [],
   "author": "",

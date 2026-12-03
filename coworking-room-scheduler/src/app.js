@@ -1,6 +1,7 @@
 const express = require('express');
 const requestId = require('./middleware/requestId');
 const requestLogger = require('./middleware/requestLogger');
+const { corsMiddleware } = require('./middleware/cors');
 const errorHandler = require('./middleware/errorHandler');
 const AppError = require('./errors/AppError');
 
@@ -13,6 +14,7 @@ const app = express();
 // Global Middlewares
 app.use(express.json());
 app.use(requestId);
+app.use(corsMiddleware);
 app.use(requestLogger);
 
 // Health check / API Index
