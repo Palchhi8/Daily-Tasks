@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node src/server.js",
-    "test:local": "node test/test_local_crypto.js"
+    "test": "node --test test/test_redis_cache_behavior.js",
+    "test:local": "node test/test_local_crypto.js",
+    "test:redis": "node test/verify_redis_cache.js"
   },
   "keywords": [
     "docker-compose",
@@ -23,6 +25,7 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
+    "redis": "^6.4.0",
     "zod": "^4.6.7"
   }
 }

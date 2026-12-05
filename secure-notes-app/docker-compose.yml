@@ -26,6 +26,27 @@ services:
       start_period: 10s
 
   # ============================================================================
+  # Cache Service: Redis 7 Alpine with Health Check & Persistence Volume
+  # ============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: secure_notes_redis_cache
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - notes-redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - secure-notes-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # ============================================================================
   # Application Service: Express API with AES-256-GCM Encryption & Dependency Readiness
   # ============================================================================
   app:
@@ -38,6 +59,8 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: ${PORT:-4000}
       MONGO_URI: mongodb://${MONGO_ROOT_USER:-notes_admin}:${MONGO_ROOT_PASS:-SecureMongoPassword987!}@db:27017/${MONGO_DB_NAME:-secure_notes_db}?authSource=admin
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_NOTE_TTL_SECONDS: ${REDIS_NOTE_TTL_SECONDS:-300}
       ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
@@ -45,9 +68,11 @@ services:
       - "4000:4000"
     networks:
       - secure-notes-network
-    # Dependency Readiness: App will NOT start until DB is confirmed healthy!
+    # Dependency Readiness: App will NOT start until both DB and Redis are confirmed healthy!
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       # Verifies Express HTTP server and DB connectivity
@@ -63,6 +88,8 @@ services:
 volumes:
   notes-db-data:
     name: secure_notes_db_volume
+  notes-redis-data:
+    name: secure_notes_redis_volume
 
 # ==============================================================================
 # Bridge Network Configuration (Isolated Container Intercommunication)

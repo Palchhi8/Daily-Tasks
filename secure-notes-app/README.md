@@ -210,9 +210,11 @@ The automated test runner [`test/verify_docker_compose.js`](file:///c:/Users/jai
 | `GET` | `/api/auth/me` | Bearer Token | View current user profile |
 | `POST` | `/api/notes` | Bearer Token | Create note (Encrypts with AES-256-GCM) |
 | `GET` | `/api/notes` | Bearer Token | List all user notes (Decrypts on the fly) |
-| `GET` | `/api/notes/:id` | Bearer Token | Retrieve single note with decrypted content |
+| `GET` | `/api/notes/:id` | Bearer Token | Retrieve single note with decrypted content (Redis Cache-Aside) |
+| `PATCH` | `/api/notes/:id` | Bearer Token | Update/re-encrypt note and invalidate Redis cache |
+| `GET` | `/api/notes/cache/metrics` | Bearer Token | Inspect Redis hit/miss/invalidation telemetry |
 | `GET` | `/api/notes/:id/raw-storage` | Bearer Token | Inspect raw encrypted payload in database |
-| `DELETE` | `/api/notes/:id` | Bearer Token | Delete note (Owner permission enforced) |
+| `DELETE` | `/api/notes/:id` | Bearer Token | Delete note and evict Redis cache (Owner permission enforced) |
 
 ---
 
@@ -250,3 +252,11 @@ docker compose down
 # Stop containers AND delete database volume
 docker compose down -v
 ```
+
+---
+
+## ⚡ Day-11 — Redis Caching Design & Verification
+
+`GET /api/notes/:id` uses a **Redis Cache-Aside** layer (`redis:7-alpine`) storing **only AES-256-GCM encrypted envelopes** (zero plaintext in Redis) with `300s + 0..30s jitter` TTL, fresh ACL verification on every cache hit, and explicit eviction on `PATCH` / `DELETE`.
+
+Run `npm test` (offline Redis/Mongo behavioral & benchmark suite) or `npm run test:redis` (live Compose stack). Full architecture, decisions, and measured before/after metrics are in [REDIS_CACHING.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/secure-notes-app/REDIS_CACHING.md).
