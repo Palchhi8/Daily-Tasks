@@ -1,6 +1,7 @@
 require('dotenv').config();
 const app = require('./app');
 const { connectWithRetry } = require('./config/db');
+const { connectRedis } = require('./config/redis');
 
 const PORT = process.env.PORT || 4000;
 
@@ -12,6 +13,9 @@ async function startServer() {
 
     // Connect to database with retry logic for container initialization
     await connectWithRetry();
+
+    // Connect to Redis cache (gracefully degrades to DB-only if unavailable)
+    await connectRedis();
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`[HTTP] Secure Notes Server listening on port ${PORT}`);
