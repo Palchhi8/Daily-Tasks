@@ -138,3 +138,9 @@ The top simulator bar allows one-click toggling between all operational states:
 ## 6. Verified Screenshot
 
 - **Screenshot File:** [support_desk_screenshot.png](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/customer-support-desk/support_desk_screenshot.png)
+
+---
+
+## 7. Day-12 — Security Review & Threat Model
+
+Run `npm run test:security` to verify HMAC-SHA256 authentication, RBAC (`SLA_DOWNGRADE_FORBIDDEN`), CRLF log-injection blocking, customer email masking, and sanitized HTTP 500 error handling. Full threat model (5 assets, 3 threats, mitigations) is documented in [SECURITY_REVIEW.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/customer-support-desk/SECURITY_REVIEW.md).
