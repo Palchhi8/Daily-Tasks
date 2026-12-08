@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node test/demonstrate_auth.js",
-    "debug:network": "node test/debug_network_http.js"
+    "debug:network": "node test/debug_network_http.js",
+    "test:ws": "node --test test/test_realtime_ws.js"
   },
   "keywords": [],
   "author": "",
@@ -18,6 +19,7 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
+    "ws": "^8.23.1",
     "zod": "^4.6.7"
   }
 }
