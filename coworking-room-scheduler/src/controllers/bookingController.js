@@ -121,6 +121,15 @@ async function createBooking(req, res, next) {
       status: 'CONFIRMED'
     });
 
+    const wsHub = req.app.get('wsHub');
+    if (wsHub) {
+      wsHub.publishBookingEvent({
+        event: 'booking.created',
+        roomId: room.roomId,
+        booking
+      });
+    }
+
     res.status(201).json({
       success: true,
       requestId: req.id,
@@ -190,6 +199,15 @@ async function cancelBooking(req, res, next) {
 
     booking.status = 'CANCELLED';
     await booking.save();
+
+    const wsHub = req.app.get('wsHub');
+    if (wsHub) {
+      wsHub.publishBookingEvent({
+        event: 'booking.cancelled',
+        roomId: booking.roomId,
+        booking
+      });
+    }
 
     res.status(200).json({
       success: true,

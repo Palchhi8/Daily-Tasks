@@ -373,3 +373,15 @@ npm run debug:network
 ```
 
 See the full architecture diagram, protocol diagnostics, and CORS failure post-mortem in [NETWORK_DEBUGGING.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/coworking-room-scheduler/NETWORK_DEBUGGING.md).
+
+---
+
+## ⚡ Day-13 — Realtime WebSocket Availability Stream (`/ws/rooms`)
+
+Clients subscribe to room channels over authenticated WebSockets (`ws://localhost:3000/ws/rooms`) to receive instant `booking.created` and `booking.cancelled` events, reconnect catch-up replay (`lastSeq`), role-scoped PII redaction, and stale/duplicate filtering:
+
+```bash
+npm run test:ws
+```
+
+See event contracts, sequence diagram, reconnect design, and verification details in [REALTIME_WEBSOCKETS.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/coworking-room-scheduler/REALTIME_WEBSOCKETS.md).
