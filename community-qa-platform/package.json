@@ -6,9 +6,10 @@
   "scripts": {
     "start": "node src/server.js",
     "lint": "eslint src test",
-    "test": "node --test test/unit/qaDomainRules.test.js test/integration/qaRoutes.test.js",
+    "test": "node --test test/unit/qaDomainRules.test.js test/integration/qaRoutes.test.js test/integration/uploadSecurity.test.js",
     "test:unit": "node --test test/unit/qaDomainRules.test.js",
     "test:integration": "node --test test/integration/qaRoutes.test.js",
+    "test:upload": "node --test test/integration/uploadSecurity.test.js",
     "test:fail-demo": "node test/simulate_failure_case.js"
   },
   "keywords": [

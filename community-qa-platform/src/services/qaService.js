@@ -203,12 +203,97 @@ function createQaService(initialQuestions = []) {
     return structuredClone(getQuestionOrThrow(questionId));
   }
 
+  /**
+   * Pre-check before accepting upload stream:
+   * - Question (and optional answer) must exist and be ACTIVE (blocks LOCKED/HIDDEN/REMOVED).
+   * - Only the post author or MODERATOR/ADMIN can attach files to that post.
+   */
+  function assertCanAttachFile({ questionId, answerId = null, actingUserId, actingRole = 'MEMBER' }) {
+    const question = getQuestionOrThrow(questionId);
+    if (question.moderationStatus !== 'ACTIVE') {
+      throw AppError.conflict(
+        `Cannot attach files while question '${questionId}' status is '${question.moderationStatus}'.`,
+        'POST_MODERATED_OR_LOCKED'
+      );
+    }
+
+    const target = answerId ? getAnswerOrThrow(question, answerId) : question;
+    if (answerId && target.moderationStatus !== 'ACTIVE') {
+      throw AppError.conflict(
+        `Cannot attach files while answer '${answerId}' status is '${target.moderationStatus}'.`,
+        'POST_MODERATED_OR_LOCKED'
+      );
+    }
+
+    const isPrivileged = PRIVILEGED_ROLES.includes(actingRole);
+    if (!isPrivileged && target.authorId !== actingUserId) {
+      throw AppError.forbidden(
+        'Only the question/answer author or a moderator can attach files to this post.',
+        'ATTACHMENT_FORBIDDEN'
+      );
+    }
+
+    return { question, target };
+  }
+
+  function attachFileMetadata({ questionId, answerId = null, uploaderId, metadata }) {
+    const question = getQuestionOrThrow(questionId);
+    if (answerId) getAnswerOrThrow(question, answerId);
+
+    if (!Array.isArray(question.attachments)) {
+      question.attachments = [];
+    }
+
+    const record = {
+      ...metadata,
+      questionId,
+      answerId: answerId || null,
+      uploaderId
+    };
+    question.attachments.push(record);
+    return structuredClone(record);
+  }
+
+  /**
+   * Access check on file download:
+   * - If parent question or parent answer is HIDDEN/REMOVED, regular users are blocked (403).
+   * - Only MODERATOR or ADMIN can inspect attachments on moderated content.
+   */
+  function authorizeAttachmentDownload({ questionId, attachmentId, actingRole = 'MEMBER' }) {
+    const question = getQuestionOrThrow(questionId);
+    const attachment = (question.attachments || []).find((a) => a.attachmentId === attachmentId);
+    if (!attachment) {
+      throw AppError.notFound(`Attachment '${attachmentId}' was not found on question '${questionId}'.`, 'ATTACHMENT_NOT_FOUND');
+    }
+
+    const isPrivileged = PRIVILEGED_ROLES.includes(actingRole);
+    const questionModerated = question.moderationStatus === 'HIDDEN' || question.moderationStatus === 'REMOVED';
+    let answerModerated = false;
+
+    if (attachment.answerId) {
+      const parentAns = getAnswerOrThrow(question, attachment.answerId);
+      answerModerated = parentAns.moderationStatus === 'HIDDEN' || parentAns.moderationStatus === 'REMOVED';
+    }
+
+    if ((questionModerated || answerModerated) && !isPrivileged) {
+      throw AppError.forbidden(
+        'Attachment is restricted because the associated post was hidden or removed by moderation.',
+        'ATTACHMENT_MODERATED'
+      );
+    }
+
+    return structuredClone(attachment);
+  }
+
   return {
     seed,
     getQuestion,
     castVote,
     acceptAnswer,
-    moderatePost
+    moderatePost,
+    assertCanAttachFile,
+    attachFileMetadata,
+    authorizeAttachmentDownload
   };
 }
 
