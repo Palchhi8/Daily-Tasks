@@ -1,4 +1,5 @@
 const express = require('express');
+const fs = require('fs');
 const { z } = require('zod');
 const AppError = require('../errors/AppError');
 
@@ -42,7 +43,7 @@ function validateBody(schema) {
   };
 }
 
-function createQaRouter(qaService) {
+function createQaRouter(qaService, attachmentStorage = null) {
   const router = express.Router();
 
   // GET /api/questions/:questionId
@@ -114,6 +115,89 @@ function createQaRouter(qaService) {
       }
     }
   );
+
+  // POST /api/questions/:questionId/attachments?answerId=...
+  router.post(
+    '/:questionId/attachments',
+    requireAuth,
+    async (req, res, next) => {
+      try {
+        if (!attachmentStorage) {
+          throw new AppError('Attachment storage is not configured.', 500, 'STORAGE_NOT_CONFIGURED');
+        }
+
+        const questionId = req.params.questionId;
+        const answerId = req.query.answerId ? String(req.query.answerId) : null;
+        const declaredMime = req.headers['content-type'];
+        const rawDisplayName = req.headers['x-file-name'];
+
+        const metadata = await attachmentStorage.ingestUploadStream({
+          req,
+          declaredMime,
+          rawDisplayName,
+          preCheckFn: () =>
+            qaService.assertCanAttachFile({
+              questionId,
+              answerId,
+              actingUserId: req.user.id,
+              actingRole: req.user.role
+            })
+        });
+
+        let savedRecord;
+        try {
+          savedRecord = qaService.attachFileMetadata({
+            questionId,
+            answerId,
+            uploaderId: req.user.id,
+            metadata
+          });
+        } catch (dbErr) {
+          attachmentStorage.deleteObject(metadata.storageKey);
+          throw dbErr;
+        }
+
+        // Expose only safe metadata (never raw internal filesystem paths)
+        const publicAttachment = { ...savedRecord };
+        delete publicAttachment.storageKey;
+        res.status(201).json({
+          success: true,
+          requestId: req.id,
+          data: publicAttachment
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // GET /api/questions/:questionId/attachments/:attachmentId
+  router.get('/:questionId/attachments/:attachmentId', (req, res, next) => {
+    try {
+      if (!attachmentStorage) {
+        throw new AppError('Attachment storage is not configured.', 500, 'STORAGE_NOT_CONFIGURED');
+      }
+
+      const role = (req.headers['x-user-role'] || 'MEMBER').toUpperCase();
+      const attachment = qaService.authorizeAttachmentDownload({
+        questionId: req.params.questionId,
+        attachmentId: req.params.attachmentId,
+        actingRole: role
+      });
+
+      const objectPath = attachmentStorage.resolveVerifiedObjectPath(attachment.storageKey);
+
+      res.setHeader('Content-Type', attachment.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${attachment.displayName}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      res.setHeader('Cache-Control', 'private, no-store');
+
+      fs.createReadStream(objectPath).pipe(res);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   return router;
 }

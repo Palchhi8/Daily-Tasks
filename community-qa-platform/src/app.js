@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const AppError = require('./errors/AppError');
 const { createQaService } = require('./services/qaService');
+const { createAttachmentStorage } = require('./services/attachmentStorageService');
 const { createQaRouter } = require('./routes/qaRoutes');
 
 const DEFAULT_SEED_QUESTIONS = [
@@ -39,8 +40,9 @@ const DEFAULT_SEED_QUESTIONS = [
   }
 ];
 
-function createApp(customService = null) {
+function createApp(customService = null, storageOptions = {}) {
   const qaService = customService || createQaService(DEFAULT_SEED_QUESTIONS);
+  const attachmentStorage = createAttachmentStorage(storageOptions);
   const app = express();
 
   app.use((req, res, next) => {
@@ -51,7 +53,7 @@ function createApp(customService = null) {
   });
 
   app.use(express.json());
-  app.use('/api/questions', createQaRouter(qaService));
+  app.use('/api/questions', createQaRouter(qaService, attachmentStorage));
 
   app.use((req, res, next) => {
     next(AppError.notFound(`Endpoint '${req.method} ${req.originalUrl}' does not exist.`, 'ROUTE_NOT_FOUND'));
@@ -70,6 +72,7 @@ function createApp(customService = null) {
   });
 
   app.locals.qaService = qaService;
+  app.locals.attachmentStorage = attachmentStorage;
   return app;
 }
 

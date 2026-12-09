@@ -60,3 +60,15 @@ Running `npm run test:fail-demo` ([`test/simulate_failure_case.js`](file:///c:/U
   - `npm run test:fail-demo` — Verified regression fails cleanly with exit code `1`, then reverts cleanly to exit code `0`.
 
 ![Community Q&A Testing Strategy Screenshot](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/community-qa-platform/qa_testing_strategy_screenshot.png)
+
+---
+
+## 6. Day-14 — Safe File Upload & Storage
+
+Attachments (screenshots, diagrams, error logs) are validated by MIME allowlist, streaming size limit, and **magic-byte signature**, staged in `storage/quarantine/`, promoted to `storage/objects/` under opaque CSPRNG `att_<uuid>.<ext>` keys, and protected by moderation/ownership checks:
+
+```bash
+npm run test:upload
+```
+
+See the full flow diagram, assumptions, rollback failure case, and verification results in [FILE_UPLOAD_SECURITY.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/community-qa-platform/FILE_UPLOAD_SECURITY.md).
