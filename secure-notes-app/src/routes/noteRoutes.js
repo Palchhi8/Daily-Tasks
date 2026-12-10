@@ -3,7 +3,7 @@ const router = express.Router();
 const Note = require('../models/Note');
 const { authenticateToken } = require('../middleware/auth');
 const { checkNoteAccess, evaluateNoteAccess } = require('../middleware/noteAccess');
-const { encryptNote, decryptNote } = require('../services/cryptoService');
+const { encryptNoteAsync, decryptNoteAsync } = require('../services/cryptoService');
 const {
   getCachedNote,
   setCachedNote,
@@ -48,8 +48,8 @@ router.post('/', async (req, res, next) => {
 
     const { title, content, category, tags } = parse.data;
 
-    // Encrypt sensitive content with AES-256-GCM
-    const encryptedEnvelope = encryptNote(content);
+    // Encrypt sensitive content with non-blocking async AES-256-GCM + libuv Scrypt KDF
+    const encryptedEnvelope = await encryptNoteAsync(content);
 
     const note = await Note.create({
       title,
@@ -93,28 +93,30 @@ router.get('/', async (req, res, next) => {
       $or: [{ userId: req.user.id }, { 'collaborators.userId': req.user.id }]
     }).sort({ createdAt: -1 });
 
-    const decryptedNotes = notes.map((note) => {
-      let content = null;
-      let decryptionError = null;
+    const decryptedNotes = await Promise.all(
+      notes.map(async (note) => {
+        let content = null;
+        let decryptionError = null;
 
-      try {
-        content = decryptNote(note.encryptedContent);
-      } catch (err) {
-        decryptionError = 'Tamper detection failed or decryption error: ' + err.message;
-      }
+        try {
+          content = await decryptNoteAsync(note.encryptedContent);
+        } catch (err) {
+          decryptionError = 'Tamper detection failed or decryption error: ' + err.message;
+        }
 
-      return {
-        id: note._id,
-        title: note.title,
-        content,
-        decryptionError,
-        category: note.category,
-        tags: note.tags,
-        isOwner: note.userId.toString() === req.user.id.toString(),
-        createdAt: note.createdAt,
-        updatedAt: note.updatedAt
-      };
-    });
+        return {
+          id: note._id,
+          title: note.title,
+          content,
+          decryptionError,
+          category: note.category,
+          tags: note.tags,
+          isOwner: note.userId.toString() === req.user.id.toString(),
+          createdAt: note.createdAt,
+          updatedAt: note.updatedAt
+        };
+      })
+    );
 
     res.status(200).json({
       success: true,
@@ -198,7 +200,7 @@ router.get('/:id', async (req, res, next) => {
       await setCachedNote(noteRecord);
     }
 
-    const content = decryptNote(noteRecord.encryptedContent);
+    const content = await decryptNoteAsync(noteRecord.encryptedContent);
 
     res.setHeader('X-Cache', cacheLookup.status);
     res.setHeader('X-Cache-Key', cacheLookup.key);
@@ -247,7 +249,7 @@ router.patch('/:id', checkNoteAccess('WRITE'), async (req, res, next) => {
     if (category !== undefined) note.category = category;
     if (tags !== undefined) note.tags = tags;
     if (content !== undefined) {
-      note.encryptedContent = encryptNote(content);
+      note.encryptedContent = await encryptNoteAsync(content);
     }
 
     await note.save();
