@@ -1,4 +1,7 @@
 const crypto = require('crypto');
+const { promisify } = require('util');
+
+const scryptAsync = promisify(crypto.scrypt);
 
 // Standard Authenticated Encryption Algorithm
 const ALGORITHM = 'aes-256-gcm';
@@ -20,6 +23,14 @@ const MASTER_KEY_BUFFER = Buffer.from(RAW_MASTER_KEY.slice(0, 64), 'hex');
  */
 function deriveKey(salt) {
   return crypto.scryptSync(MASTER_KEY_BUFFER, salt, KEY_LENGTH);
+}
+
+/**
+ * Non-blocking async Scrypt KDF offloaded to libuv worker thread pool.
+ * Prevents heavy note decryption workloads from freezing the Node.js event loop.
+ */
+async function deriveKeyAsync(salt) {
+  return scryptAsync(MASTER_KEY_BUFFER, salt, KEY_LENGTH);
 }
 
 /**
@@ -93,8 +104,55 @@ function decryptNote(envelope) {
   return decrypted;
 }
 
+/**
+ * Async version of encryptNote using non-blocking libuv Scrypt derivation.
+ */
+async function encryptNoteAsync(plaintext) {
+  if (typeof plaintext !== 'string') {
+    throw new TypeError('Plaintext must be a string');
+  }
+
+  const salt = crypto.randomBytes(SALT_LENGTH);
+  const iv = crypto.randomBytes(IV_LENGTH);
+  const derivedKey = await deriveKeyAsync(salt);
+
+  const cipher = crypto.createCipheriv(ALGORITHM, derivedKey, iv);
+  let ciphertext = cipher.update(plaintext, 'utf8', 'hex');
+  ciphertext += cipher.final('hex');
+  const authTag = cipher.getAuthTag();
+
+  return {
+    ciphertext,
+    iv: iv.toString('hex'),
+    authTag: authTag.toString('hex'),
+    salt: salt.toString('hex'),
+    algorithm: ALGORITHM
+  };
+}
+
+/**
+ * Async version of decryptNote using non-blocking libuv Scrypt derivation.
+ */
+async function decryptNoteAsync(envelope) {
+  const { ciphertext, iv, authTag, salt } = envelope;
+
+  if (!ciphertext || !iv || !authTag || !salt) {
+    throw new Error('Malformed encrypted note envelope: missing required crypto fields');
+  }
+
+  const derivedKey = await deriveKeyAsync(Buffer.from(salt, 'hex'));
+  const decipher = crypto.createDecipheriv(ALGORITHM, derivedKey, Buffer.from(iv, 'hex'));
+  decipher.setAuthTag(Buffer.from(authTag, 'hex'));
+
+  let decrypted = decipher.update(ciphertext, 'hex', 'utf8');
+  decrypted += decipher.final('utf8');
+  return decrypted;
+}
+
 module.exports = {
   encryptNote,
   decryptNote,
+  encryptNoteAsync,
+  decryptNoteAsync,
   ALGORITHM
 };

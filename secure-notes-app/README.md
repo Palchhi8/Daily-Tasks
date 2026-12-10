@@ -260,3 +260,9 @@ docker compose down -v
 `GET /api/notes/:id` uses a **Redis Cache-Aside** layer (`redis:7-alpine`) storing **only AES-256-GCM encrypted envelopes** (zero plaintext in Redis) with `300s + 0..30s jitter` TTL, fresh ACL verification on every cache hit, and explicit eviction on `PATCH` / `DELETE`.
 
 Run `npm test` (offline Redis/Mongo behavioral & benchmark suite) or `npm run test:redis` (live Compose stack). Full architecture, decisions, and measured before/after metrics are in [REDIS_CACHING.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/secure-notes-app/REDIS_CACHING.md).
+
+---
+
+## 🏗 Day-15 — System Design Fundamentals
+
+Component-level architecture (API, MongoDB, Redis Cache, Async Re-Encryption Queue), non-blocking `crypto.scrypt` bottleneck mitigation, failure boundaries, and horizontal scaling decisions are documented in [SYSTEM_DESIGN.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/secure-notes-app/SYSTEM_DESIGN.md). Run `npm run test:sysdesign` to verify bottleneck metrics and failure boundaries.

@@ -6,9 +6,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node src/server.js",
-    "test": "node --test test/test_redis_cache_behavior.js",
+    "test": "node --test test/test_redis_cache_behavior.js test/verify_system_design.js",
     "test:local": "node test/test_local_crypto.js",
-    "test:redis": "node test/verify_redis_cache.js"
+    "test:redis": "node test/verify_redis_cache.js",
+    "test:sysdesign": "node --test test/verify_system_design.js"
   },
   "keywords": [
     "docker-compose",
