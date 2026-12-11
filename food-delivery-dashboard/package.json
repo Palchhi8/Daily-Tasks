@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "lint": "eslint src test",
-    "test": "node --test test/order.test.js",
+    "test": "node --test test/order.test.js test/queue.test.js",
+    "test:queue": "node --test test/queue.test.js",
     "test:live": "node test/demonstrate_requests.js",
     "ci:fail-demo": "node test/simulate_ci_failure.js"
   },

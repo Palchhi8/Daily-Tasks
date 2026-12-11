@@ -198,3 +198,15 @@ To prove how CI prevents broken **order status** or **delivery ETA** logic from 
 
 ### 7.4 CI Verification Screenshot
 ![CI Pipeline Verification](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/ci_pipeline_verification_screenshot.png)
+
+---
+
+## 8. Day-16 — Background Job Queue (Customer Notifications & ETA Alerts)
+
+Order status (`PATCH /api/orders/:orderId/status`) and ETA updates (`PATCH /api/orders/:orderId/eta`) enqueue asynchronous customer notification jobs (`DELIVERY_STATUS_NOTIFICATION`, `ETA_DELAY_NOTIFICATION`) with exponential backoff retries, Dead-Letter Queue (`GET /api/orders/jobs/dlq`, `POST /api/orders/jobs/dlq/:jobId/replay`), and producer/consumer idempotency:
+
+```bash
+npm run test:queue
+```
+
+See job payload schemas, UI processing states, trade-off note, and test evidence in [QUEUE_DESIGN.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/QUEUE_DESIGN.md).

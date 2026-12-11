@@ -8,10 +8,27 @@ const {
 const {
   getOrder,
   updateOrderStatus,
-  updateOrderEta
+  updateOrderEta,
+  getOrderJobs,
+  getJobById,
+  getDeadLetterJobs,
+  replayDeadLetterJob
 } = require('../controllers/orderController');
 
 const router = express.Router();
+
+/**
+ * Background Job & Dead-Letter Queue (DLQ) Inspection Routes
+ */
+router.get('/jobs/dlq', getDeadLetterJobs);
+router.post('/jobs/dlq/:jobId/replay', replayDeadLetterJob);
+router.get('/jobs/:jobId', getJobById);
+
+router.get(
+  '/:orderId/jobs',
+  validate(orderParamsSchema, 'params'),
+  getOrderJobs
+);
 
 /**
  * Route: GET /api/orders/:orderId
