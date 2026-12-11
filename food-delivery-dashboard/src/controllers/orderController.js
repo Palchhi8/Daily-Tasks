@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const AppError = require('../errors/AppError');
+const { deliveryJobQueue } = require('../services/deliveryJobQueue');
 
 // Finite State Machine Allowed Transitions for Order Lifecycle
 const ALLOWED_TRANSITIONS = {
@@ -192,6 +193,21 @@ async function updateOrderStatus(req, res, next) {
 
     await order.save();
 
+    const idempotencyKey =
+      req.headers['x-idempotency-key'] || `${orderId}:${targetStatus}:tl${order.timeline.length}`;
+    const enqueueResult = deliveryJobQueue.enqueue({
+      type: 'DELIVERY_STATUS_NOTIFICATION',
+      idempotencyKey,
+      payload: {
+        orderId: order.orderId,
+        previousStatus: currentStatus,
+        newStatus: targetStatus,
+        customerPhone: order.customer?.phone || null,
+        estimatedMinutesRemaining: order.eta?.estimatedMinutesRemaining ?? null,
+        courierName: order.courier?.name || null
+      }
+    });
+
     res.status(200).json({
       success: true,
       requestId: req.id,
@@ -202,7 +218,14 @@ async function updateOrderStatus(req, res, next) {
         currentStatus: order.status,
         timeline: order.timeline,
         courier: order.courier,
-        eta: order.eta
+        eta: order.eta,
+        notificationJob: {
+          jobId: enqueueResult.job.jobId,
+          idempotencyKey: enqueueResult.job.idempotencyKey,
+          status: enqueueResult.job.status,
+          deduplicated: enqueueResult.deduplicated,
+          uiMessage: enqueueResult.job.uiMessage
+        }
       }
     });
   } catch (err) {
@@ -252,6 +275,21 @@ async function updateOrderEta(req, res, next) {
 
     await order.save();
 
+    const idempotencyKey =
+      req.headers['x-idempotency-key'] || `${orderId}:ETA:${totalMinutes}:${delayReason || 'standard'}`;
+    const enqueueResult = deliveryJobQueue.enqueue({
+      type: 'ETA_DELAY_NOTIFICATION',
+      idempotencyKey,
+      payload: {
+        orderId: order.orderId,
+        status: order.status,
+        customerPhone: order.customer?.phone || null,
+        estimatedMinutesRemaining: totalMinutes,
+        trafficDelayMinutes,
+        delayReason: delayReason || null
+      }
+    });
+
     res.status(200).json({
       success: true,
       requestId: req.id,
@@ -260,7 +298,14 @@ async function updateOrderEta(req, res, next) {
         orderId: order.orderId,
         status: order.status,
         eta: order.eta,
-        courier: order.courier
+        courier: order.courier,
+        notificationJob: {
+          jobId: enqueueResult.job.jobId,
+          idempotencyKey: enqueueResult.job.idempotencyKey,
+          status: enqueueResult.job.status,
+          deduplicated: enqueueResult.deduplicated,
+          uiMessage: enqueueResult.job.uiMessage
+        }
       }
     });
   } catch (err) {
@@ -268,11 +313,60 @@ async function updateOrderEta(req, res, next) {
   }
 }
 
+function getOrderJobs(req, res) {
+  const jobs = deliveryJobQueue.getJobsForOrder(req.params.orderId);
+  res.status(200).json({
+    success: true,
+    requestId: req.id,
+    count: jobs.length,
+    data: jobs
+  });
+}
+
+function getJobById(req, res, next) {
+  const job = deliveryJobQueue.getJob(req.params.jobId);
+  if (!job) {
+    return next(AppError.notFound(`Background job '${req.params.jobId}' was not found.`));
+  }
+  res.status(200).json({
+    success: true,
+    requestId: req.id,
+    data: job
+  });
+}
+
+function getDeadLetterJobs(req, res) {
+  const dlq = deliveryJobQueue.getDeadLetterQueue();
+  res.status(200).json({
+    success: true,
+    requestId: req.id,
+    count: dlq.length,
+    data: dlq
+  });
+}
+
+function replayDeadLetterJob(req, res, next) {
+  const replayed = deliveryJobQueue.replayDeadLetter(req.params.jobId);
+  if (!replayed) {
+    return next(AppError.notFound(`Dead-letter job '${req.params.jobId}' was not found.`));
+  }
+  res.status(200).json({
+    success: true,
+    requestId: req.id,
+    message: `Dead-letter job '${replayed.jobId}' re-queued for delivery.`,
+    data: replayed
+  });
+}
+
 module.exports = {
   ALLOWED_TRANSITIONS,
   getOrder,
   updateOrderStatus,
   updateOrderEta,
+  getOrderJobs,
+  getJobById,
+  getDeadLetterJobs,
+  replayDeadLetterJob,
   seedOrdersIfEmpty,
   resetSeedData
 };
