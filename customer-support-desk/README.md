@@ -144,3 +144,15 @@ The top simulator bar allows one-click toggling between all operational states:
 ## 7. Day-12 — Security Review & Threat Model
 
 Run `npm run test:security` to verify HMAC-SHA256 authentication, RBAC (`SLA_DOWNGRADE_FORBIDDEN`), CRLF log-injection blocking, customer email masking, and sanitized HTTP 500 error handling. Full threat model (5 assets, 3 threats, mitigations) is documented in [SECURITY_REVIEW.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/customer-support-desk/SECURITY_REVIEW.md).
+
+---
+
+## 8. Day-17 — GenAI Prompt Engineering (Triage & SLA Routing)
+
+Compares 3 prompt variants (`v1_zero_shot_basic`, `v2_constrained_json`, `v3_few_shot_guarded`) enforcing structured JSON output, `AGENTS`/`SLA_POLICIES` constraints, few-shot examples, and uncertainty/refusal rules:
+
+```bash
+npm run test:prompt
+```
+
+See recorded 3-prompt comparison results, implementation note, and prompt-injection edge case in [GENAI_PROMPT_ENGINEERING.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/customer-support-desk/GENAI_PROMPT_ENGINEERING.md).
