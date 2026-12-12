@@ -8,8 +8,9 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node test/test_react_state.js && node --test test/test_security_review.cjs",
-    "test:security": "node --test test/test_security_review.cjs"
+    "test": "node test/test_react_state.js && node --test test/test_security_review.cjs && node test/evaluate_prompts.js",
+    "test:security": "node --test test/test_security_review.cjs",
+    "test:prompt": "node test/evaluate_prompts.js"
   },
   "dependencies": {
     "react": "^19.3.1",
