@@ -266,3 +266,17 @@ Run `npm test` (offline Redis/Mongo behavioral & benchmark suite) or `npm run te
 ## 🏗 Day-15 — System Design Fundamentals
 
 Component-level architecture (API, MongoDB, Redis Cache, Async Re-Encryption Queue), non-blocking `crypto.scrypt` bottleneck mitigation, failure boundaries, and horizontal scaling decisions are documented in [SYSTEM_DESIGN.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/secure-notes-app/SYSTEM_DESIGN.md). Run `npm run test:sysdesign` to verify bottleneck metrics and failure boundaries.
+
+---
+
+## 🤖 Day-19 — Tiny RAG Mini-Prototype (Encryption & Access Control Q&A)
+
+An authenticated RAG pipeline (`POST /api/rag/ask`, `GET /api/rag/docs`) indexes 4 Secure Notes security architecture documents (`AES-256-GCM & Scrypt KDF`, `Zero-Plaintext Redis ACL`, `Libuv Scrypt & Key Rotation`, and an `ADMIN_ONLY` `Incident Rollover Runbook`), enforces RBAC clearance **before** similarity ranking, returns retrieved chunks with inline `[doc-id#cN]` citations, and strictly refuses unsupported questions with `"Not found..."`:
+
+```bash
+npm run test:rag
+```
+
+![Secure Notes RAG Mini-Prototype Screenshot](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/secure-notes-app/rag_prototype_screenshot.png)
+
+See setup instructions, architecture, trade-offs, and verified `"Not found"` cases in [RAG_DESIGN.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/secure-notes-app/RAG_DESIGN.md).
