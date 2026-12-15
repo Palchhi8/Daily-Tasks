@@ -1,6 +1,7 @@
 const express = require('express');
 const authRoutes = require('./routes/authRoutes');
 const noteRoutes = require('./routes/noteRoutes');
+const { router: ragRoutes, ragService } = require('./routes/ragRoutes');
 const { router: healthRoutes, healthHandler } = require('./routes/healthRoutes');
 
 const app = express();
@@ -14,6 +15,9 @@ app.use('/api', healthRoutes);
 // API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/notes', noteRoutes);
+app.use('/api/rag', ragRoutes);
+
+app.locals.ragService = ragService;
 
 // 404 handler
 app.use((req, res) => {
@@ -27,9 +31,9 @@ app.use((req, res) => {
 // Centralized error boundary
 app.use((err, req, res, next) => {
   console.error('[SERVER ERROR]', err);
-  res.status(500).json({
+  res.status(err.statusCode || 500).json({
     success: false,
-    error: 'InternalServerError',
+    error: err.statusCode === 400 ? 'BadRequest' : 'InternalServerError',
     message: err.message || 'An unexpected error occurred.'
   });
 });
