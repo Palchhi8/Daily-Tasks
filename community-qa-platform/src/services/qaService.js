@@ -203,6 +203,10 @@ function createQaService(initialQuestions = []) {
     return structuredClone(getQuestionOrThrow(questionId));
   }
 
+  function listQuestions() {
+    return Array.from(questions.values()).map((q) => structuredClone(q));
+  }
+
   /**
    * Pre-check before accepting upload stream:
    * - Question (and optional answer) must exist and be ACTIVE (blocks LOCKED/HIDDEN/REMOVED).
@@ -288,6 +292,7 @@ function createQaService(initialQuestions = []) {
   return {
     seed,
     getQuestion,
+    listQuestions,
     castVote,
     acceptAnswer,
     moderatePost,

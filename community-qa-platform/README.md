@@ -72,3 +72,17 @@ npm run test:upload
 ```
 
 See the full flow diagram, assumptions, rollback failure case, and verification results in [FILE_UPLOAD_SECURITY.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/community-qa-platform/FILE_UPLOAD_SECURITY.md).
+
+---
+
+## 7. Day-18 — Embeddings & Semantic Search
+
+Semantic search across Q&A threads is exposed via `GET /api/questions/search?q=<query>&topK=5&onlyAccepted=false&tag=<tag>` with structure-aware Q&A chunking (`500` chars / `80` overlap), `HIDDEN`/`REMOVED` moderation pre-filtering, a `0.25` similarity threshold guard, and hybrid Q&A re-ranking (accepted answers + community votes):
+
+```bash
+npm run test:search
+```
+
+![Community Q&A Semantic Search Screenshot](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/community-qa-platform/semantic_search_screenshot.png)
+
+See the full design, chunk schema, 3 evaluation queries, assumptions, failure cases, and verification results in [SEMANTIC_SEARCH.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/community-qa-platform/SEMANTIC_SEARCH.md).
