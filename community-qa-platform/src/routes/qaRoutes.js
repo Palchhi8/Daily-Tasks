@@ -43,8 +43,43 @@ function validateBody(schema) {
   };
 }
 
-function createQaRouter(qaService, attachmentStorage = null) {
+function createQaRouter(qaService, attachmentStorage = null, semanticSearchService = null) {
   const router = express.Router();
+
+  // GET /api/questions/search?q=...&topK=5&onlyAccepted=true&tag=express
+  // Mounted before /:questionId so static "search" path is not captured as a questionId.
+  router.get('/search', async (req, res, next) => {
+    try {
+      if (!semanticSearchService) {
+        return res.status(501).json({
+          success: false,
+          requestId: req.id,
+          code: 'NOT_IMPLEMENTED',
+          message: 'Semantic search service is not configured.'
+        });
+      }
+
+      const rawTopK = req.query.topK !== undefined ? Number(req.query.topK) : 5;
+      const topK = Number.isFinite(rawTopK) && rawTopK >= 1 ? Math.min(20, Math.floor(rawTopK)) : 5;
+      const onlyAccepted = String(req.query.onlyAccepted || '').toLowerCase() === 'true';
+      const tag = req.query.tag ? String(req.query.tag).trim() : null;
+      const actingRole = req.headers['x-user-role']
+        ? String(req.headers['x-user-role']).toUpperCase()
+        : 'MEMBER';
+
+      const result = await semanticSearchService.search({
+        query: req.query.q ? String(req.query.q) : '',
+        topK,
+        onlyAccepted,
+        tag,
+        actingRole
+      });
+
+      return res.status(200).json({ success: true, requestId: req.id, data: result });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   // GET /api/questions/:questionId
   router.get('/:questionId', (req, res, next) => {
