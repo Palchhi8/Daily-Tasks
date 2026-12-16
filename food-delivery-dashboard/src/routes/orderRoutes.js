@@ -3,7 +3,8 @@ const validate = require('../middleware/validate');
 const {
   orderParamsSchema,
   orderStatusUpdateSchema,
-  orderEtaUpdateSchema
+  orderEtaUpdateSchema,
+  agentTriageSchema
 } = require('../validators/orderValidators');
 const {
   getOrder,
@@ -12,10 +13,17 @@ const {
   getOrderJobs,
   getJobById,
   getDeadLetterJobs,
-  replayDeadLetterJob
+  replayDeadLetterJob,
+  getAgentSpec,
+  runEtaTriageAgent
 } = require('../controllers/orderController');
 
 const router = express.Router();
+
+/**
+ * Day-20: AI Agent Tool Specification Inspection
+ */
+router.get('/agent/spec', getAgentSpec);
 
 /**
  * Background Job & Dead-Letter Queue (DLQ) Inspection Routes
@@ -60,6 +68,17 @@ router.patch(
   validate(orderParamsSchema, 'params'),
   validate(orderEtaUpdateSchema, 'body'),
   updateOrderEta
+);
+
+/**
+ * Route: POST /api/orders/:orderId/agent/eta-triage
+ * Bounded AI agent workflow for inspecting an order and executing approved ETA adjustments.
+ */
+router.post(
+  '/:orderId/agent/eta-triage',
+  validate(orderParamsSchema, 'params'),
+  validate(agentTriageSchema, 'body'),
+  runEtaTriageAgent
 );
 
 module.exports = router;

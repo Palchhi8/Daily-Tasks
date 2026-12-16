@@ -63,9 +63,29 @@ const orderEtaUpdateSchema = z.object({
     .optional()
 });
 
+// Schema for Day-20 AI Agent ETA Triage: POST /api/orders/:orderId/agent/eta-triage
+const agentTriageSchema = z.object({
+  instruction: z
+    .string()
+    .trim()
+    .min(3, { message: 'instruction must be at least 3 characters' })
+    .max(400, { message: 'instruction cannot exceed 400 characters' }),
+  proposedDelayMinutes: z
+    .number({ invalid_type_error: 'proposedDelayMinutes must be a number' })
+    .min(0, { message: 'proposedDelayMinutes cannot be negative' })
+    .max(180, { message: 'proposedDelayMinutes cannot exceed 180 minutes' }),
+  delayReason: z
+    .string()
+    .trim()
+    .min(3, { message: 'delayReason must be at least 3 characters' })
+    .max(250, { message: 'delayReason cannot exceed 250 characters' }),
+  simulateLoop: z.boolean().optional().default(false)
+});
+
 module.exports = {
   validStatuses,
   orderParamsSchema,
   orderStatusUpdateSchema,
-  orderEtaUpdateSchema
+  orderEtaUpdateSchema,
+  agentTriageSchema
 };
