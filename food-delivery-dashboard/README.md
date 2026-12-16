@@ -210,3 +210,17 @@ npm run test:queue
 ```
 
 See job payload schemas, UI processing states, trade-off note, and test evidence in [QUEUE_DESIGN.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/QUEUE_DESIGN.md).
+
+---
+
+## 9. Day-20 — AI Agent Tool-Use Design (Bounded Delivery ETA Triage)
+
+`DeliveryEtaTriageAgent` (`GET /api/orders/agent/spec`, `POST /api/orders/:orderId/agent/eta-triage`) exposes **2 strictly scoped Zod-validated tools** (`get_order_snapshot` [`orders:read`] and `update_delivery_eta` [`orders:eta:write`]), enforces `MAX_STEPS = 4`, pauses delays `> 30` minutes for `OPS_MANAGER` approval, and denies terminal-state (`DELIVERED`/`CANCELLED`), read-only, and prompt-injected out-of-scope requests:
+
+```bash
+npm run test:agent
+```
+
+![AI Agent Tool-Use Design Screenshot](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/agent_tool_use_screenshot.png)
+
+See tool schemas, permissions, denial scenarios, and the architectural trade-off note in [AGENT_DESIGN.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/food-delivery-dashboard/AGENT_DESIGN.md).

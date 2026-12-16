@@ -1,6 +1,12 @@
 const Order = require('../models/Order');
 const AppError = require('../errors/AppError');
 const { deliveryJobQueue } = require('../services/deliveryJobQueue');
+const { createDeliveryEtaAgent } = require('../services/deliveryEtaAgentService');
+
+const deliveryEtaAgent = createDeliveryEtaAgent({
+  findOrderById: (id) => Order.findOne({ orderId: id }),
+  queue: deliveryJobQueue
+});
 
 // Finite State Machine Allowed Transitions for Order Lifecycle
 const ALLOWED_TRANSITIONS = {
@@ -348,7 +354,7 @@ function getDeadLetterJobs(req, res) {
 function replayDeadLetterJob(req, res, next) {
   const replayed = deliveryJobQueue.replayDeadLetter(req.params.jobId);
   if (!replayed) {
-    return next(AppError.notFound(`Dead-letter job '${req.params.jobId}' was not found.`));
+    return next(AppError.notFound(`Dead-letter job '${replayed?.jobId || req.params.jobId}' was not found.`));
   }
   res.status(200).json({
     success: true,
@@ -356,6 +362,53 @@ function replayDeadLetterJob(req, res, next) {
     message: `Dead-letter job '${replayed.jobId}' re-queued for delivery.`,
     data: replayed
   });
+}
+
+function getAgentSpec(req, res) {
+  res.status(200).json({
+    success: true,
+    requestId: req.id,
+    data: deliveryEtaAgent.getSpecification()
+  });
+}
+
+async function runEtaTriageAgent(req, res, next) {
+  try {
+    const callerRole = req.headers['x-agent-role']
+      ? String(req.headers['x-agent-role']).toUpperCase()
+      : 'DISPATCH_AGENT';
+    const humanApproved =
+      String(req.headers['x-human-approved'] || '').toLowerCase() === 'true';
+
+    const result = await deliveryEtaAgent.runEtaTriage({
+      orderId: req.params.orderId,
+      instruction: req.body.instruction,
+      proposedDelayMinutes: req.body.proposedDelayMinutes,
+      delayReason: req.body.delayReason,
+      callerRole,
+      humanApproved,
+      simulateLoop: Boolean(req.body.simulateLoop)
+    });
+
+    if (result.status === 'COMPLETED') {
+      return res.status(200).json({ success: true, requestId: req.id, data: result });
+    }
+    if (result.status === 'PENDING_HUMAN_APPROVAL') {
+      return res.status(202).json({ success: false, requestId: req.id, data: result });
+    }
+    if (result.status === 'NOT_FOUND') {
+      return res.status(404).json({ success: false, requestId: req.id, data: result });
+    }
+    if (result.reasonCode === 'FSM_TERMINAL_STATE') {
+      return res.status(409).json({ success: false, requestId: req.id, data: result });
+    }
+    if (result.status === 'ABORTED') {
+      return res.status(422).json({ success: false, requestId: req.id, data: result });
+    }
+    return res.status(403).json({ success: false, requestId: req.id, data: result });
+  } catch (err) {
+    return next(err);
+  }
 }
 
 module.exports = {
@@ -367,6 +420,8 @@ module.exports = {
   getJobById,
   getDeadLetterJobs,
   replayDeadLetterJob,
+  getAgentSpec,
+  runEtaTriageAgent,
   seedOrdersIfEmpty,
   resetSeedData
 };
