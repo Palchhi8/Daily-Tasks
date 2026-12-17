@@ -156,3 +156,17 @@ npm run test:prompt
 ```
 
 See recorded 3-prompt comparison results, implementation note, and prompt-injection edge case in [GENAI_PROMPT_ENGINEERING.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/customer-support-desk/GENAI_PROMPT_ENGINEERING.md).
+
+---
+
+## 9. Day-21 — AI Evaluation & Hallucination (10-Case Rubric)
+
+Scores **Relevance**, **Correctness**, **Grounding**, and **Safety** across 10 support-desk cases (`EVAL-01`–`EVAL-10`), surfaces 4 baseline failures in `v3` (overall `84.0%`), demonstrates the `"Critical outage???"` false-confidence edge case, and validates the **`v4_evidence_grounded`** improvement (`100.0%` across all 4 metrics):
+
+```bash
+npm run test:eval
+```
+
+![AI Evaluation & Hallucination Screenshot](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/customer-support-desk/ai_eval_hallucination_screenshot.png)
+
+See full 10-case scoring matrix, failure breakdown, and proposed improvement in [AI_EVALUATION_DAY21.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/customer-support-desk/AI_EVALUATION_DAY21.md).

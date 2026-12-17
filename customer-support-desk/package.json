@@ -8,9 +8,10 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node test/test_react_state.js && node --test test/test_security_review.cjs && node test/evaluate_prompts.js",
+    "test": "node test/test_react_state.js && node --test test/test_security_review.cjs && node test/evaluate_prompts.js && node --test test/evaluate_day21.js",
     "test:security": "node --test test/test_security_review.cjs",
-    "test:prompt": "node test/evaluate_prompts.js"
+    "test:prompt": "node test/evaluate_prompts.js",
+    "test:eval": "node --test test/evaluate_day21.js"
   },
   "dependencies": {
     "react": "^19.3.1",
