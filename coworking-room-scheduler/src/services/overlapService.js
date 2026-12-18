@@ -1,4 +1,5 @@
 const Booking = require('../models/Booking');
+const { observability } = require('./observabilityService');
 
 /**
  * Checks for overlapping room bookings using interval collision detection:
@@ -8,9 +9,17 @@ const Booking = require('../models/Booking');
  * @param {Date} startTime - Requested booking start
  * @param {Date} endTime - Requested booking end
  * @param {string} [excludeBookingId=null] - Optional booking ID to exclude (when rescheduling)
- * @returns {Promise<{ hasConflict: boolean, conflicts: Array }>}
+ * @param {string|null} [correlationId=null] - Distributed request correlation identifier
+ * @returns {Promise<{ hasConflict: boolean, conflicts: Array, overlapLatencyMs: number }>}
  */
-async function checkRoomOverlap(roomId, startTime, endTime, excludeBookingId = null) {
+async function checkRoomOverlap(
+  roomId,
+  startTime,
+  endTime,
+  excludeBookingId = null,
+  correlationId = null
+) {
+  const startedAt = process.hrtime.bigint();
   const query = {
     roomId,
     status: 'CONFIRMED',
@@ -23,9 +32,20 @@ async function checkRoomOverlap(roomId, startTime, endTime, excludeBookingId = n
   }
 
   const conflictingBookings = await Booking.find(query).lean();
+  const overlapLatencyMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+  const hasConflict = conflictingBookings.length > 0;
+
+  observability.recordOverlapCheck({
+    roomId,
+    durationMs: overlapLatencyMs,
+    hasConflict,
+    conflictCount: conflictingBookings.length,
+    correlationId
+  });
 
   return {
-    hasConflict: conflictingBookings.length > 0,
+    hasConflict,
+    overlapLatencyMs: Number(overlapLatencyMs.toFixed(2)),
     conflicts: conflictingBookings.map((c) => ({
       bookingId: c.bookingId,
       userEmail: c.userEmail,

@@ -1,18 +1,27 @@
+const { observability } = require('../services/observabilityService');
+
 function requestLoggerMiddleware(req, res, next) {
   const startHrTime = process.hrtime();
-  const timestamp = new Date().toISOString();
+  const correlationId = req.correlationId || req.id;
 
-  console.log(`[${timestamp}] [REQ-START] [${req.id}] ${req.method} ${req.originalUrl}`);
+  observability.emitLog('INFO', 'http_request_started', {
+    correlationId,
+    requestId: req.id,
+    method: req.method,
+    path: req.originalUrl
+  });
 
   res.on('finish', () => {
     const elapsedHrTime = process.hrtime(startHrTime);
-    const durationMs = (elapsedHrTime[0] * 1000 + elapsedHrTime[1] / 1e6).toFixed(2);
-    const status = res.statusCode;
-    const statusLabel = status >= 500 ? 'ERROR' : status >= 400 ? 'WARN' : 'OK';
-
-    console.log(
-      `[${new Date().toISOString()}] [REQ-END]   [${req.id}] ${req.method} ${req.originalUrl} -> ${status} ${statusLabel} (${durationMs}ms)`
-    );
+    const durationMs = Number((elapsedHrTime[0] * 1000 + elapsedHrTime[1] / 1e6).toFixed(2));
+    observability.recordHttpRequest({
+      method: req.method,
+      path: req.originalUrl,
+      statusCode: res.statusCode,
+      durationMs,
+      correlationId,
+      requestId: req.id
+    });
   });
 
   next();

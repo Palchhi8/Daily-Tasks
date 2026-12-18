@@ -1,11 +1,15 @@
 const crypto = require('crypto');
 
 function requestIdMiddleware(req, res, next) {
-  const existingId = req.headers['x-request-id'];
-  const requestId = existingId || crypto.randomUUID();
+  const correlationId =
+    req.headers['x-correlation-id'] ||
+    req.headers['x-request-id'] ||
+    crypto.randomUUID();
 
-  req.id = requestId;
-  res.setHeader('X-Request-Id', requestId);
+  req.id = correlationId;
+  req.correlationId = correlationId;
+  res.setHeader('X-Request-Id', correlationId);
+  res.setHeader('X-Correlation-Id', correlationId);
   next();
 }
 
