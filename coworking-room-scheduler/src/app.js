@@ -8,6 +8,8 @@ const AppError = require('./errors/AppError');
 const authRoutes = require('./routes/authRoutes');
 const roomRoutes = require('./routes/roomRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const observabilityRoutes = require('./routes/observabilityRoutes');
+const { observability } = require('./services/observabilityService');
 
 const app = express();
 
@@ -31,6 +33,9 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/observability', observabilityRoutes);
+
+app.locals.observability = observability;
 
 // Catch-all 404 Route (Safe middleware pattern without Express 5 wildcard syntax issue)
 app.use((req, res, next) => {

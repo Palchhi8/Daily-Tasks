@@ -3,6 +3,7 @@ const Room = require('../models/Room');
 const User = require('../models/User');
 const AppError = require('../errors/AppError');
 const { checkRoomOverlap } = require('../services/overlapService');
+const { observability } = require('../services/observabilityService');
 const crypto = require('crypto');
 
 // Initial seed rooms
@@ -93,9 +94,15 @@ async function createBooking(req, res, next) {
       return next(AppError.notFound(`Coworking room '${roomId}' was not found.`));
     }
 
-    // 2. Strict Overlap Prevention Check
-    const overlapResult = await checkRoomOverlap(roomId, start, end);
+    // 2. Strict Overlap Prevention Check (propagates correlationId into DB check telemetry)
+    const correlationId = req.correlationId || req.id;
+    const overlapResult = await checkRoomOverlap(roomId, start, end, null, correlationId);
     if (overlapResult.hasConflict) {
+      observability.recordBookingOutcome({
+        roomId: room.roomId,
+        outcome: 'CONFLICT',
+        correlationId
+      });
       return next(
         AppError.conflict(
           `Booking conflict detected: Room '${room.name}' is already reserved during the requested time interval.`,
@@ -121,11 +128,19 @@ async function createBooking(req, res, next) {
       status: 'CONFIRMED'
     });
 
+    observability.recordBookingOutcome({
+      roomId: room.roomId,
+      bookingId: booking.bookingId,
+      outcome: 'CONFIRMED',
+      correlationId
+    });
+
     const wsHub = req.app.get('wsHub');
     if (wsHub) {
       wsHub.publishBookingEvent({
         event: 'booking.created',
         roomId: room.roomId,
+        correlationId,
         booking
       });
     }

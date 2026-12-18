@@ -7,7 +7,8 @@
     "start": "node src/server.js",
     "test": "node test/demonstrate_auth.js",
     "debug:network": "node test/debug_network_http.js",
-    "test:ws": "node --test test/test_realtime_ws.js"
+    "test:ws": "node --test test/test_realtime_ws.js",
+    "test:obs": "node --test test/test_observability.js"
   },
   "keywords": [],
   "author": "",

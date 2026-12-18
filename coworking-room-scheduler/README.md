@@ -385,3 +385,17 @@ npm run test:ws
 ```
 
 See event contracts, sequence diagram, reconnect design, and verification details in [REALTIME_WEBSOCKETS.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/coworking-room-scheduler/REALTIME_WEBSOCKETS.md).
+
+---
+
+## 📊 Day-22 — Observability (Structured Logs, 3 Metrics, Alert & Incident Diagnosis)
+
+All API requests and overlap checks propagate `X-Correlation-Id` / `X-Request-Id` into single-line JSON logs, record **`booking_overlap_check_duration_ms`**, **`booking_overlap_conflicts_total`**, and **`api_http_requests_total`** (`GET /api/observability/metrics`), and evaluate **`RoomSchedulerOverlapLatencyAndConflictAlert`** (`GET /api/observability/alerts`):
+
+```bash
+npm run test:obs
+```
+
+![Coworking Scheduler Observability Screenshot](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/coworking-room-scheduler/observability_day22_screenshot.png)
+
+See correlation diagram, API samples, alert thresholds, and incident diagnosis runbook in [OBSERVABILITY_DAY22.md](file:///c:/Users/jainp/OneDrive/Desktop/Daily-Tasks/coworking-room-scheduler/OBSERVABILITY_DAY22.md).
